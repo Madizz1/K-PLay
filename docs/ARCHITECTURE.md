@@ -10,14 +10,17 @@
 
 ## Initial backend foundation
 
-The API currently exposes `GET /api/health`. PostgreSQL's initial schema is in `backend/database/001_initial_schema.sql`, covering users and roles, artists, albums, tracks, playlists, favorites, and listening history.
+The API exposes `GET /api/health` with a database connectivity check, `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, and a protected `GET /api/admin/check`. PostgreSQL's initial schema is in `backend/database/001_initial_schema.sql`, covering users and roles, artists, albums, tracks, playlists, favorites, and listening history. Registration creates ordinary `user` accounts only; clients cannot choose privileged roles.
 
 From the backend directory, configure the environment and run:
 
 ```bash
 npm install
 npm run db:migrate
+npm start
 ```
+
+Authentication uses bcrypt password hashes and 15-minute JWT access tokens. The API requires a JWT secret of at least 32 bytes. Authentication endpoints are rate-limited.
 
 ## Super Admin bootstrap
 
