@@ -8,13 +8,22 @@
 - Admin: Next.js dashboard protected by server-side authorization.
 - Storage: object storage for administrator-uploaded audio only when the uploader has the required rights.
 
-## Initial API boundary
+## Initial backend foundation
 
-The API currently exposes `GET /api/health`. Authentication, catalog, playback, and admin routes will be added in separate steps.
+The API currently exposes `GET /api/health`. PostgreSQL's initial schema is in `backend/database/001_initial_schema.sql`, covering users and roles, artists, albums, tracks, playlists, favorites, and listening history.
+
+From the backend directory, configure the environment and run:
+
+```bash
+npm install
+npm run db:migrate
+```
 
 ## Super Admin bootstrap
 
-The first Super Admin must be provisioned through a one-time secure server-side bootstrap process using deployment environment secrets. Do not hardcode an admin password, JWT secret, or private key in source code. Do not expose a public endpoint that lets anyone assign themselves the Super Admin role.
+The first Super Admin is provisioned with the one-time script `npm run admin:bootstrap`. Configure `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD`, and `DATABASE_URL` as private server environment variables before running it. The bootstrap script hashes the password and refuses to change an existing account's role or password. Use a unique password of at least 14 characters. Never commit a real `.env` file or secrets to GitHub.
+
+The Super Admin email selected for the project must be entered only in the private deployment environment, not in source files. Do not expose a public endpoint that lets anyone assign themselves the Super Admin role.
 
 ## Music playback and licensing
 
@@ -22,7 +31,7 @@ Third-party full-track playback requires a provider agreement and an official AP
 
 ## Security baseline
 
-- Hash passwords with a modern password-hashing algorithm.
+- Hash passwords with bcrypt.
 - Use short-lived access tokens and protected refresh-token handling.
 - Enforce roles on the server, not only in the admin UI.
 - Validate request bodies and rate-limit authentication endpoints.
