@@ -13,3 +13,4 @@ ios/Pods/
 *.keystore
 *.jks
 .DS_Store
+.neon

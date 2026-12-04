@@ -6,21 +6,25 @@
 - API: Express backend; all privileged operations go through the API.
 - Database: PostgreSQL for accounts, roles, catalog metadata, playlists, and playback history.
 - Admin: Next.js dashboard protected by server-side authorization.
-- Storage: object storage for administrator-uploaded audio only when the uploader has the required rights.
+- Storage: private Neon Object Storage for authenticated user images; the backend stores only object keys and ownership metadata in PostgreSQL.
 
 ## Initial backend foundation
 
 The API exposes `GET /api/health` with a database connectivity check, `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, and a protected `GET /api/admin/check`. PostgreSQL's initial schema is in `backend/database/001_initial_schema.sql`, covering users and roles, artists, albums, tracks, playlists, favorites, and listening history. Registration creates ordinary `user` accounts only; clients cannot choose privileged roles.
 
-From the backend directory, configure the environment and run:
+From the repository root, copy `.env.example` to `.env.local` and configure the Neon `DATABASE_URL`, all four `AWS_*` Object Storage values, and a private `JWT_ACCESS_SECRET`. The backend loads that root file whether invoked from the root or `backend/`. `backend/.env` is also supported as a local fallback.
 
 ```bash
-npm install
-npm run db:migrate
-npm start
+npm install --prefix backend
+npm run db:migrate --prefix backend
+npm start --prefix backend
 ```
 
 Authentication uses bcrypt password hashes and 15-minute JWT access tokens. The API requires a JWT secret of at least 32 bytes. Authentication endpoints are rate-limited.
+
+The migration is transactional, protected by a PostgreSQL advisory lock, and safe to rerun. The shared `pg` pool uses encrypted TLS with certificate verification by default; set `DATABASE_SSL=false` only for local PostgreSQL. `npm run db:check --prefix backend` performs a `SELECT 1`, while `npm test --prefix backend` runs database, storage, and authenticated API integration tests when their corresponding service credentials are present.
+
+The `uploads` bucket is private. Authenticated `POST /api/uploads` accepts JPEG, PNG, and WebP images up to 5 MiB, checks the file signature, and associates each object with its owner. `GET /api/uploads/:id/metadata` checks S3 metadata; `GET /api/uploads/:id` returns a private attachment. Audio uploads are intentionally rejected so files without confirmed usage rights cannot be stored.
 
 ## Super Admin bootstrap
 
