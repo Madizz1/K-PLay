@@ -1,0 +1,48 @@
+
+name: Build K-Play Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'KPlayMobile/**'
+      - '.github/workflows/android.yml'
+
+jobs:
+  build-android:
+    name: Build Debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: KPlayMobile/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install dependencies
+        working-directory: KPlayMobile
+        run: npm ci
+
+      - name: Build Android APK
+        working-directory: KPlayMobile/android
+        run: chmod +x gradlew && ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: K-Play-Android-Debug
+          path: KPlayMobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
